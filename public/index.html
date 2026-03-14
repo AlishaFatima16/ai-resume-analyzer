@@ -1,182 +1,169 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Resume Analyzer</title>
-  <link rel="stylesheet" href="style.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 </head>
 <body>
-  <!-- Header -->
-  <header class="header">
-    <div class="header-inner">
-      <div class="logo">
-        <span class="logo-icon">📄</span>
-        <span class="logo-text">ResumeAI <span class="logo-badge">Analyzer</span></span>
-      </div>
-      <p class="header-subtitle">ATS-powered resume analysis — no signup required</p>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">📄</span>
+      <span class="logo-text">ResumeAI <span class="logo-badge">Analyzer</span></span>
     </div>
-  </header>
+    <p class="header-subtitle">ATS-powered resume analysis — no signup required</p>
+  </div>
+</header>
 
-  <!-- Main Content -->
-  <main class="container">
+<main class="container">
 
-    <!-- Input Section -->
-    <section class="input-section">
+  <section class="input-section">
+    <div class="tabs">
+      <button class="tab active" data-tab="text">✏️ Paste Resume Text</button>
+      <button class="tab" data-tab="pdf">📎 Upload PDF</button>
+    </div>
 
-      <!-- Tabs -->
-      <div class="tabs">
-        <button class="tab active" data-tab="text">✏️ Paste Resume Text</button>
-        <button class="tab" data-tab="pdf">📎 Upload PDF</button>
+    <div class="tab-content active" id="tab-text">
+      <div class="form-group">
+        <label for="resumeText">Your Resume</label>
+        <textarea id="resumeText" placeholder="Paste your full resume text here..." rows="12"></textarea>
+        <div class="word-count" id="resumeWordCount">0 words</div>
       </div>
+    </div>
 
-      <!-- Tab: Text Input -->
-      <div class="tab-content active" id="tab-text">
-        <div class="form-group">
-          <label for="resumeText">Your Resume</label>
-          <textarea
-            id="resumeText"
-            placeholder="Paste your full resume text here..."
-            rows="12"
-          ></textarea>
-          <div class="word-count" id="resumeWordCount">0 words</div>
+    <div class="tab-content" id="tab-pdf">
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">📤</div>
+        <p class="upload-title">Drag & drop your PDF here</p>
+        <p class="upload-sub">or click to browse</p>
+        <input type="file" id="pdfFile" accept=".pdf" hidden/>
+        <button class="btn btn-outline" onclick="document.getElementById('pdfFile').click()">Choose PDF File</button>
+        <div class="file-info" id="fileInfo"></div>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top:24px;">
+      <label for="jobDescription">Job Description <span class="required">*</span></label>
+      <textarea id="jobDescription" placeholder="Paste the full job description here..." rows="8"></textarea>
+      <div class="word-count" id="jobWordCount">0 words</div>
+    </div>
+
+    <button class="btn btn-primary btn-lg" id="analyzeBtn" onclick="analyzeResume()">
+      <span id="btnText">🔍 Analyze Resume</span>
+      <span id="btnLoader" class="loader hidden"></span>
+    </button>
+    <p class="disclaimer">Your data stays on your device and is never stored.</p>
+  </section>
+
+  <section class="results-section hidden" id="resultsSection">
+
+    <div class="results-header">
+      <h2>Analysis Results</h2>
+      <button class="btn btn-outline btn-sm" onclick="resetAnalysis()">↩ Analyze Another</button>
+    </div>
+
+    <div class="scores-row">
+      <div class="score-card main-score">
+        <div class="score-circle-wrap">
+          <svg class="score-ring" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="50"/>
+            <circle class="ring-fill" id="atsRing" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>
+          </svg>
+          <div class="score-number" id="atsScore">0</div>
         </div>
+        <div class="score-label">ATS Score</div>
+        <div class="score-badge" id="atsBadge">—</div>
       </div>
-
-      <!-- Tab: PDF Upload -->
-      <div class="tab-content" id="tab-pdf">
-        <div class="upload-area" id="uploadArea">
-          <div class="upload-icon">📤</div>
-          <p class="upload-title">Drag & drop your PDF here</p>
-          <p class="upload-sub">or click to browse</p>
-          <input type="file" id="pdfFile" accept=".pdf" hidden />
-          <button class="btn btn-outline" onclick="document.getElementById('pdfFile').click()">Choose PDF File</button>
-          <div class="file-info" id="fileInfo"></div>
-        </div>
+      <div class="score-card">
+        <div class="mini-score" id="keywordScore">0%</div>
+        <div class="score-label">Keyword Match</div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="keywordBar"></div></div>
+        <p class="score-desc">Job keywords found in resume</p>
       </div>
-
-      <!-- Job Description -->
-      <div class="form-group" style="margin-top: 24px;">
-        <label for="jobDescription">Job Description <span class="required">*</span></label>
-        <textarea
-          id="jobDescription"
-          placeholder="Paste the full job description here to get the best analysis..."
-          rows="8"
-        ></textarea>
-        <div class="word-count" id="jobWordCount">0 words</div>
+      <div class="score-card">
+        <div class="mini-score" id="skillMatchScore">0%</div>
+        <div class="score-label">Skill Match</div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="skillMatchBar"></div></div>
+        <p class="score-desc" id="skillMatchDesc">Required skills matched</p>
       </div>
-
-      <!-- Analyze Button -->
-      <button class="btn btn-primary btn-lg" id="analyzeBtn" onclick="analyzeResume()">
-        <span id="btnText">🔍 Analyze Resume</span>
-        <span id="btnLoader" class="loader hidden"></span>
-      </button>
-
-      <p class="disclaimer">Your data stays on your device and is never stored.</p>
-    </section>
-
-    <!-- Results Section -->
-    <section class="results-section hidden" id="resultsSection">
-
-      <div class="results-header">
-        <h2>Analysis Results</h2>
-        <button class="btn btn-outline btn-sm" onclick="resetAnalysis()">↩ Analyze Another</button>
+      <div class="score-card">
+        <div class="mini-score" id="similarityScore">0%</div>
+        <div class="score-label">NLP Similarity</div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="similarityBar"></div></div>
+        <p class="score-desc">Resume–job text similarity</p>
       </div>
+    </div>
 
-      <!-- Score Cards Row -->
-      <div class="scores-row">
+    <div class="info-bar">
+      <div class="info-item"><span class="info-icon">📋</span><span>Sections: <strong id="sectionScoreInline">0%</strong></span></div>
+      <div class="info-item"><span class="info-icon">📝</span><span>Words: <strong id="wordCountDisplay">0</strong> <span id="wordRangeHint"></span></span></div>
+      <div class="info-item"><span class="info-icon">🎯</span><span>Skills Required: <strong id="skillsRequired">0</strong> | Found: <strong id="skillsFound">0</strong></span></div>
+    </div>
 
-        <!-- ATS Score -->
-        <div class="score-card main-score">
-          <div class="score-circle-wrap">
-            <svg class="score-ring" viewBox="0 0 120 120">
-              <circle class="ring-bg" cx="60" cy="60" r="50"/>
-              <circle class="ring-fill" id="atsRing" cx="60" cy="60" r="50"
-                stroke-dasharray="314"
-                stroke-dashoffset="314"/>
-            </svg>
-            <div class="score-number" id="atsScore">0</div>
-          </div>
-          <div class="score-label">ATS Score</div>
-          <div class="score-badge" id="atsBadge">—</div>
-        </div>
+    <div class="result-block rewrite-block">
+      <h3>✍️ Resume Rewrite Assistant</h3>
+      <p class="block-hint">Weak bullets detected — here are improved versions:</p>
+      <div id="rewriteList"></div>
+    </div>
 
-        <!-- Keyword Score -->
-        <div class="score-card">
-          <div class="mini-score" id="keywordScore">0%</div>
-          <div class="score-label">Keyword Match</div>
-          <div class="progress-bar-wrap">
-            <div class="progress-bar" id="keywordBar"></div>
-          </div>
-          <p class="score-desc">Keywords from job description found in your resume</p>
-        </div>
+    <div class="result-block ai-block">
+      <h3>🤖 AI Improvement Suggestions</h3>
+      <ul class="ai-suggestions-list" id="aiSuggestionsList"></ul>
+    </div>
 
-        <!-- Section Score -->
-        <div class="score-card">
-          <div class="mini-score" id="sectionScore">0%</div>
-          <div class="score-label">Resume Sections</div>
-          <div class="progress-bar-wrap">
-            <div class="progress-bar" id="sectionBar"></div>
-          </div>
-          <p class="score-desc">Essential resume sections detected</p>
-        </div>
+    <div class="result-block">
+      <h3>✍️ Resume Quality Feedback</h3>
+      <ul class="suggestions-list" id="qualityFeedbackList"></ul>
+    </div>
 
-        <!-- Word Count -->
-        <div class="score-card">
-          <div class="mini-score" id="wordCountDisplay">0</div>
-          <div class="score-label">Word Count</div>
-          <div class="word-range-hint" id="wordRangeHint"></div>
-          <p class="score-desc">Recommended: 400–700 words</p>
-        </div>
+    <div class="result-block expansion-block hidden" id="expansionBlock">
+      <h3>📈 How to Expand Your Resume</h3>
+      <div id="expansionTipsList"></div>
+    </div>
 
-      </div>
+    <div class="result-block">
+      <h3>💡 General Suggestions</h3>
+      <ul class="suggestions-list" id="suggestionsList"></ul>
+    </div>
 
-      <!-- Suggestions -->
-      <div class="result-block">
-        <h3>💡 Suggestions</h3>
-        <ul class="suggestions-list" id="suggestionsList"></ul>
-      </div>
+    <div class="result-block">
+      <h3>📋 Resume Sections Detected</h3>
+      <div class="sections-grid" id="sectionsGrid"></div>
+    </div>
 
-      <!-- Section Analysis -->
-      <div class="result-block">
-        <h3>📋 Resume Sections Detected</h3>
-        <div class="sections-grid" id="sectionsGrid"></div>
-      </div>
+    <div class="result-block">
+      <h3>🗂️ Skill Match by Category</h3>
+      <p class="block-hint">How your skills compare to what the job requires, per category:</p>
+      <div id="skillCategoryBars"></div>
+    </div>
 
-      <!-- Matched Keywords -->
-      <div class="result-block">
-        <h3>✅ Matched Keywords <span class="tag-count" id="matchedCount"></span></h3>
-        <div class="tag-cloud" id="matchedKeywords"></div>
-      </div>
+    <div class="result-block">
+      <h3>✅ Matched Keywords <span class="tag-count" id="matchedCount"></span></h3>
+      <div class="tag-cloud" id="matchedKeywords"></div>
+    </div>
 
-      <!-- Missing Keywords -->
-      <div class="result-block">
-        <h3>❌ Missing Keywords <span class="tag-count" id="missingCount"></span></h3>
-        <p class="block-hint">Consider adding these keywords from the job description to your resume:</p>
-        <div class="tag-cloud" id="missingKeywords"></div>
-      </div>
+    <div class="result-block">
+      <h3>❌ Missing Keywords <span class="tag-count" id="missingCount"></span></h3>
+      <p class="block-hint">Add these to your resume to improve your ATS score:</p>
+      <div class="tag-cloud" id="missingKeywords"></div>
+    </div>
 
-      <!-- Matched Phrases -->
-      <div class="result-block" id="phrasesBlock">
-        <h3>🔗 Matched Phrases</h3>
-        <div class="tag-cloud" id="matchedPhrases"></div>
-      </div>
+    <div class="result-block hidden" id="extractedBlock">
+      <h3>📄 Extracted Resume Text</h3>
+      <div class="extracted-text" id="extractedText"></div>
+    </div>
 
-      <!-- Extracted Text (PDF only) -->
-      <div class="result-block hidden" id="extractedBlock">
-        <h3>📄 Extracted Resume Text</h3>
-        <div class="extracted-text" id="extractedText"></div>
-      </div>
+  </section>
+</main>
 
-    </section>
-  </main>
-
-  <footer class="footer">
-    <p>Resume Analyzer &copy; 2025 — Built with HTML, CSS & JavaScript</p>
-  </footer>
-
-  <script src="app.js"></script>
+<footer class="footer">
+  <p>Resume Analyzer &copy; 2025 — Built with HTML, CSS & JavaScript</p>
+</footer>
+<script src="app.js"></script>
 </body>
 </html>
